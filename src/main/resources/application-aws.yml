@@ -7,7 +7,7 @@ spring:
       - org.springframework.ai.model.ollama.autoconfigure.OllamaEmbeddingAutoConfiguration
 
   datasource:
-    url: jdbc:postgresql://${RDS_HOST:localhost}:${RDS_PORT:5432}/${RDS_DB:medassistant}
+    url: jdbc:postgresql://${RDS_HOST:localhost}:${RDS_PORT:5435}/${RDS_DB:medassistant}
     username: ${RDS_USERNAME:postgres}
     password: ${RDS_PASSWORD:postgres}
 
@@ -32,11 +32,10 @@ spring:
       genai:
         api-key: ${GOOGLE_AI_API_KEY}
         chat:
-          options:
-            model: gemini-3.1-flash-lite
-            temperature: 0.2
-            top-p: 0.85
-            max-output-tokens: 2048
+          model: gemini-3.1-flash-lite
+          temperature: 0.2
+          top-p: 0.85
+          max-output-tokens: 2048
         embedding:
           api-key: ${GOOGLE_AI_API_KEY}
           text:
