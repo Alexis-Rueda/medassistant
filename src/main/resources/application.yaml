@@ -39,7 +39,7 @@ spring:
               command: C:\Program Files\nodejs\node.exe
               args:
                 - 'C:\Program Files\nodejs\node_modules\@modelcontextprotocol\server-filesystem\dist\index.js'
-                - 'C:\Users\PC\Desktop\Cursos\spring-boot-apps\medassistant\src\main\resources\prompts'
+                - 'C:\Users\PC\Desktop\Cursos\spring-boot-apps\medassistant\medassistant-backend\src\main\resources\prompts'
             github:
               command: C:\Program Files\nodejs\node.exe
               args:

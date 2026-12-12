@@ -1,7 +1,9 @@
 package com.devtalles.medassistant.repository;
 
 import com.devtalles.medassistant.model.Appointment;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -15,5 +17,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     //List<Long> doctorIds, LocalDate date, LocalTime startTime)
     List<Appointment> findByDoctorIdInAndDateAndStartTimeAndAvailableTrue(
             List<Long> doctorIds, LocalDate date, LocalTime startTime);
+
+    long countByAvailableFalse();
+
+    // Próximas citas reservadas, asc por fecha/hora (el nombre derivado parsea
+    // OrderByDateStartTime como path anidado date.startTime y falla)
+    @Query("SELECT a FROM Appointment a WHERE a.available = false AND a.date >= :from ORDER BY a.date, a.startTime")
+    List<Appointment> findUpcomingReserved(LocalDate from, Pageable pageable);
+
+    // Fechas con al menos 1 slot libre en la ventana [from, to]
+    @Query("SELECT DISTINCT a.date FROM Appointment a WHERE a.available = true AND a.date >= :from AND a.date <= :to ORDER BY a.date")
+    List<LocalDate> findAvailableDates(LocalDate from, LocalDate to);
 
 }
