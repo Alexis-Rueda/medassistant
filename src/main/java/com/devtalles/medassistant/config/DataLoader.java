@@ -59,19 +59,25 @@ public class DataLoader implements CommandLineRunner {
                 LocalTime.of(11, 0), LocalTime.of(15, 0)
         };
 
-        int count = 0;
-        for (int day = 1; day <= 5; day++) {
-            for (var time : times) {
-                var doctor = doctors.get(count % doctors.size());
-                appointmentRepository.save(
-                        Appointment.builder()
-                                .doctorId(doctor.getId())
-                                .date(today.plusDays(day))
-                                .startTime(time)
-                                .available(count % 3 != 2)
-                                .build()
-                );
-                count++;
+        // 14 días de ventana (igual que el dashboard). Cada médico tiene 4 slots
+        // por día: 1 de cada 7 días queda completo y dentro de los demás días
+        // el último horario está ocupado, así toda especialidad tiene turnos
+        // libres la mayoría de los días pero también días sin disponibilidad
+        int block = 0;
+        for (int day = 1; day <= 14; day++) {
+            for (var doctor : doctors) {
+                boolean fullyBooked = block % 7 == 6;
+                for (int t = 0; t < times.length; t++) {
+                    appointmentRepository.save(
+                            Appointment.builder()
+                                    .doctorId(doctor.getId())
+                                    .date(today.plusDays(day))
+                                    .startTime(times[t])
+                                    .available(!fullyBooked && t != times.length - 1)
+                                    .build()
+                    );
+                }
+                block++;
             }
         }
     }

@@ -43,6 +43,19 @@ public class AppointmentServiceImpl implements AppointmentService{
         return toAppointmentInfoList(appointments, doctorNames, specialty);
     }
 
+    @Override
+    public List<LocalDate> findAvailableDates(String specialty, LocalDate from, LocalDate to) {
+        log.info("Buscando fechas disponibles: specialty={}, from={}, to={}", specialty, from, to);
+
+        var doctors = doctorRepository.findBySpecialtyIgnoreCase(specialty);
+        if (doctors.isEmpty()) {
+            return List.of();
+        }
+
+        var doctorIds = doctors.stream().map(Doctor::getId).toList();
+        return appointmentRepository.findAvailableDatesByDoctorIds(doctorIds, from, to);
+    }
+
     @Transactional
     @Override
     public String bookAppointment(String specialty, LocalDate date, LocalTime time, Long patientId) {

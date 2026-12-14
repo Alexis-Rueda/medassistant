@@ -29,4 +29,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("SELECT DISTINCT a.date FROM Appointment a WHERE a.available = true AND a.date >= :from AND a.date <= :to ORDER BY a.date")
     List<LocalDate> findAvailableDates(LocalDate from, LocalDate to);
 
+    // Fechas con al menos 1 slot libre de los médicos indicados en la ventana [from, to]
+    @Query("SELECT DISTINCT a.date FROM Appointment a WHERE a.doctorId IN :doctorIds AND a.available = true AND a.date >= :from AND a.date <= :to ORDER BY a.date")
+    List<LocalDate> findAvailableDatesByDoctorIds(List<Long> doctorIds, LocalDate from, LocalDate to);
+
 }

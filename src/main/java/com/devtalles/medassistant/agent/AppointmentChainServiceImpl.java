@@ -16,13 +16,19 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class AppointmentChainServiceImpl implements AppointmentChainService{
+
+    private static final int ALTERNATIVES_WINDOW_DAYS = 14;
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ClientResolver clientResolver;
     private final AppointmentService appointmentService;
@@ -46,9 +52,25 @@ public class AppointmentChainServiceImpl implements AppointmentChainService{
     @Override
     public String bookAppointmentChain(String userRequest, String model, Long userId) {
         AppointmentRequest extracted = interpret(userRequest, model);
-        List<AppointmentInfo> available = search(extracted);
 
-        return select(userRequest, available, model, userId);
+        if (extracted.specialty() == null || extracted.specialty().isBlank()) {
+            return "No pude identificar la especialidad. Decime, por ejemplo: cardiología, pediatría o dermatología.";
+        }
+        if (extracted.date() == null || extracted.date().isBlank()) {
+            return "No pude interpretar la fecha. Indicámela en formato año-mes-día, por ejemplo: 2026-12-17.";
+        }
+
+        LocalDate date;
+        try {
+            date = LocalDate.parse(extracted.date());
+        } catch (DateTimeParseException e) {
+            return "No pude interpretar la fecha. Indicámela en formato año-mes-día, por ejemplo: 2026-12-17.";
+        }
+
+        List<AppointmentInfo> available = appointmentService.findAvailableAppointments(extracted.specialty(), date);
+        log.info("Chain paso 2 — turnos encontrados: {}", available.size());
+
+        return select(userRequest, extracted, date, available, model, userId);
     }
 
     @Override
@@ -106,12 +128,16 @@ public class AppointmentChainServiceImpl implements AppointmentChainService{
 
     private AppointmentRequest interpret(String userRequest, String model){
 
-        String prompt = extractionTemplate.render(Map.of("pedido", userRequest));
+        String prompt = extractionTemplate.render(Map.of(
+                "pedido", userRequest,
+                "fechaActual", LocalDate.now().toString()
+        ));
 
         AppointmentRequest extracted = ChatClient.create(clientResolver.resolveModel(model))
                 .prompt()
-                .system("Sos un extractor de datos. Extraés exactamente lo que dice el texto, " +
-                        "sin interpretar ni cambiar nada.")
+                .system("Sos un extractor de datos. Devolvé la especialidad solicitada y la fecha " +
+                        "en formato yyyy-MM-dd, interpretando los días relativos (mañana, próximo lunes, etc.) " +
+                        "según la fecha actual indicada.")
                 .user(prompt)
                 .call()
                 .entity(AppointmentRequest.class);
@@ -120,22 +146,12 @@ public class AppointmentChainServiceImpl implements AppointmentChainService{
         return extracted;
     }
 
-    private List<AppointmentInfo> search(AppointmentRequest extracted){
 
-        List<AppointmentInfo> available = appointmentService.findAvailableAppointments(
-                extracted.specialty(), LocalDate.parse(extracted.date())
-        );
-
-        log.info("Chain paso 2 — turnos encontrados: {}", available.size());
-        return available;
-    }
-
-
-    private String select(String userRequest, List<AppointmentInfo> available,
-                          String model, Long userId){
+    private String select(String userRequest, AppointmentRequest extracted, LocalDate date,
+                          List<AppointmentInfo> available, String model, Long userId){
 
         if(available.isEmpty()){
-            return "No se encontraron turnos disponibles para esa especialidad y fecha. Podés probar con otra fecha.";
+            return noAvailabilityMessage(extracted.specialty(), date);
         }
 
         AppointmentSelection selection = selectAppointment(userRequest,available,model);
@@ -144,6 +160,26 @@ public class AppointmentChainServiceImpl implements AppointmentChainService{
 
         return selection.message();
 
+    }
+
+    private String noAvailabilityMessage(String specialty, LocalDate date){
+        LocalDate today = LocalDate.now();
+        LocalDate from = date.isBefore(today) ? today : date;
+        LocalDate to = from.plusDays(ALTERNATIVES_WINDOW_DAYS);
+
+        List<LocalDate> alternatives = appointmentService.findAvailableDates(specialty, from, to);
+
+        if(alternatives.isEmpty()){
+            return "No hay turnos de " + specialty + " disponibles en los próximos "
+                    + ALTERNATIVES_WINDOW_DAYS + " días a partir del " + from.format(DATE_FORMAT) + ".";
+        }
+
+        String days = alternatives.stream()
+                .map(d -> d.format(DATE_FORMAT))
+                .collect(Collectors.joining(", "));
+
+        return "No hay turnos de " + specialty + " para el " + date.format(DATE_FORMAT)
+                + ". Días con disponibilidad: " + days + ".";
     }
 
     private AppointmentSelection selectAppointment(String userRequest, List<AppointmentInfo> available, String model){

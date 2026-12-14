@@ -8,5 +8,6 @@ import java.util.List;
 
 public interface AppointmentService {
     List<AppointmentInfo> findAvailableAppointments(String specialty, LocalDate date);
+    List<LocalDate> findAvailableDates(String specialty, LocalDate from, LocalDate to);
     String bookAppointment(String specialty, LocalDate date, LocalTime time, Long patientId);
 }
