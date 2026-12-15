@@ -43,7 +43,7 @@ public class AnalysisServiceImpl implements AnalysisService{
         return clientResolver.resolve(model)
                 .prompt()
                 .user("Proporcioná un resumen médico educativo sobre: " + condition)
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, userId + ":/analysis/condition"))
                 .call()
                 .entity(ConditionSummary.class);
 
@@ -75,7 +75,7 @@ public class AnalysisServiceImpl implements AnalysisService{
                 .user("Listá las 3 condiciones médicas más probables " +
                         "para estos síntomas: " + symptoms
                 )
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, userId + ":/analysis/conditions"))
                 .call()
                 .entity(new ParameterizedTypeReference<>() {
                 });
@@ -92,7 +92,7 @@ public class AnalysisServiceImpl implements AnalysisService{
         return clientResolver.resolve(model)
                 .prompt()
                 .user(message)
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, userId + ":/analysis/symptoms"))
                 .call()
                 .entity(SymptomAnalysis.class);
     }
@@ -106,7 +106,7 @@ public class AnalysisServiceImpl implements AnalysisService{
                 .user("Clasificá la siguiente consulta de un paciente. " +
                         "Determiná qué tipo de consulta es y explicá brevemente por qué.\n\n" +
                         "Consulta del paciente: \"" + query + "\"")
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, userId + ":/analysis/classify"))
                 .call()
                 .entity(QueryClassification.class);
     }

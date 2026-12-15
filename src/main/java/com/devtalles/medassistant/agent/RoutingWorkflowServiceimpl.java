@@ -74,7 +74,7 @@ public class RoutingWorkflowServiceimpl implements RoutingWorkflowService{
                 .system("Sos un especialista en urgencias médicas. Respondé de forma breve y directa.")
                 .user(message)
                 .advisors(a -> a.advisors(medicalAuditAdvisor)
-                        .param(ChatMemory.CONVERSATION_ID, String.valueOf(userId))
+                        .param(ChatMemory.CONVERSATION_ID, userId + ":/agent/routing")
                 )
                 .call()
                 .content();
@@ -88,7 +88,7 @@ public class RoutingWorkflowServiceimpl implements RoutingWorkflowService{
                 .system("Sos un especialista en análisis de síntomas.")
                 .user(message)
                 .advisors(a -> a.advisors(medicalAuditAdvisor)
-                        .param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                        .param(ChatMemory.CONVERSATION_ID, userId + ":/agent/routing"))
                 .call()
                 .content();
     }
@@ -101,7 +101,7 @@ public class RoutingWorkflowServiceimpl implements RoutingWorkflowService{
                 .system("Sos un médico educador. Respondé con detalle y claridad.")
                 .user(message)
                 .advisors(a -> a.advisors(medicalAuditAdvisor)
-                        .param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                        .param(ChatMemory.CONVERSATION_ID, userId + ":/agent/routing"))
                 .call()
                 .content();
     }
@@ -114,7 +114,7 @@ public class RoutingWorkflowServiceimpl implements RoutingWorkflowService{
                 .system("Sos un farmacólogo clínico. Informás sobre medicamentos sin prescribir.")
                 .user(message)
                 .advisors(a -> a.advisors(medicalAuditAdvisor)
-                        .param(ChatMemory.CONVERSATION_ID, String.valueOf(userId)))
+                        .param(ChatMemory.CONVERSATION_ID, userId + ":/agent/routing"))
                 .call()
                 .content();
     }
