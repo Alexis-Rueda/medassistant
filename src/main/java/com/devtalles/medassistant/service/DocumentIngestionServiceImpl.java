@@ -74,8 +74,15 @@ public class DocumentIngestionServiceImpl implements DocumentIngestionService{
         log.info("Ingiriendo en collection Google...");
         googleVectorStore.add(chunks);
 
-        log.info("Ingiriendo en collection Ollama...");
-        ollamaVectorStore.add(chunks);
+        // Ollama es opcional en el perfil default: si no está corriendo, la
+        // collection queda vacía y no se bloquea el arranque del backend.
+        try {
+            log.info("Ingiriendo en collection Ollama...");
+            ollamaVectorStore.add(chunks);
+        } catch (Exception e) {
+            log.warn("No se pudo ingestar en Ollama (¿corriendo en localhost:11434?): {}",
+                    e.getMessage());
+        }
     }
 
 
@@ -100,7 +107,12 @@ public class DocumentIngestionServiceImpl implements DocumentIngestionService{
                 resource.getFilename(), chunks.size());
 
         googleVectorStore.add(chunks);
-        ollamaVectorStore.add(chunks);
+        try {
+            ollamaVectorStore.add(chunks);
+        } catch (Exception e) {
+            log.warn("Documento '{}' no ingerido en Ollama: {}",
+                    resource.getFilename(), e.getMessage());
+        }
 
         return new IngestionResult(resource.getFilename(), chunks.size());
     }

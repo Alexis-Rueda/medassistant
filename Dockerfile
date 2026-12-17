@@ -40,9 +40,6 @@ RUN chown -R spring:spring /app
 
 USER spring
 
-# Profile de producción hardcodeado: esta imagen ES la de producción.
-ENV SPRING_PROFILES_ACTIVE=aws
-
 # Puerto que expone la app (documentación, no publicación automática)
 EXPOSE 8080
 
